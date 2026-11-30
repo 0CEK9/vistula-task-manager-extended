@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vistula Task Manager Extended</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrapper">
+    <header class="header">
+      <div>
+        <h1>Task Manager Extended</h1>
+        <p class="meta">Student ID: 70407</p>
+      </div>
+      <a class="btn-link" href="statistics.html">Statistics &rarr;</a>
+    </header>
+
+    <section class="panel">
+      <h2>Manage Categories</h2>
+      <form id="newCategoryForm" class="inline-form">
+        <input type="text" id="catInput" placeholder="Category name (e.g. Study)" required>
+        <button type="submit">Create Category</button>
+      </form>
+      <div id="categoriesView" class="tags"></div>
+    </section>
+
+    <section class="panel">
+      <h2 id="formHeading">Create Task</h2>
+      <form id="taskEditorForm">
+        <input type="hidden" id="editingId">
+        <label for="titleField">Task Title *</label>
+        <input type="text" id="titleField" placeholder="What needs to be done?" required>
+
+        <label for="descField">Description</label>
+        <input type="text" id="descField" placeholder="Optional details">
+
+        <label for="categoryField">Category *</label>
+        <select id="categoryField" required></select>
+
+        <div class="btn-row">
+          <button type="submit" id="submitTaskBtn">Save Task</button>
+          <button type="button" id="abortEditBtn" class="muted hidden">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Task List</h2>
+      <div class="filter-bar">
+        <div>
+          <label for="catFilter">Category Filter</label>
+          <select id="catFilter">
+            <option value="all">All Categories</option>
+          </select>
+        </div>
+        <div>
+          <label for="doneFilter">Status Filter</label>
+          <select id="doneFilter">
+            <option value="all">All Statuses</option>
+            <option value="false">Incomplete</option>
+            <option value="true">Completed</option>
+          </select>
+        </div>
+      </div>
+
+      <p id="errorBox" class="error"></p>
+      <ul id="tasksContainer" class="list"></ul>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
