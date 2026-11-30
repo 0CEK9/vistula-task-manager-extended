@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Statistics</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f7f5;
+      color: #1c2826;
+      margin: 0;
+      padding: 24px 16px;
+    }
+    .wrapper {
+      max-width: 700px;
+      margin: 0 auto;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .panel {
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .metric {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 12px;
+    }
+    .metric-val {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: #0d7a5f;
+    }
+    button, a.back-btn {
+      background: #0d7a5f;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      text-decoration: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .err {
+      color: #b91c1c;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="header">
+      <div>
+        <h1>Task Statistics</h1>
+        <p>Implemented by Student ID: <strong>73454</strong></p>
+      </div>
+      <a class="back-btn" href="index.html">&larr; Back to Tasks</a>
+    </div>
+
+    <div class="panel">
+      <button id="refreshStatsBtn" type="button">Refresh Statistics</button>
+      <p id="statsError" class="err"></p>
+
+      <div class="stats-grid">
+        <div class="metric">
+          <div>Total Tasks</div>
+          <div id="statTotal" class="metric-val">0</div>
+        </div>
+        <div class="metric">
+          <div>Completed Tasks</div>
+          <div id="statDone" class="metric-val">0</div>
+        </div>
+        <div class="metric">
+          <div>Incomplete Tasks</div>
+          <div id="statTodo" class="metric-val">0</div>
+        </div>
+        <div class="metric">
+          <div>Completion Percentage</div>
+          <div id="statRate" class="metric-val">0%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Tasks by Category</h2>
+      <ul id="catBreakdown"></ul>
+    </div>
+  </div>
+
+  <script>
+    async function computeStatistics() {
+      const errBox = document.getElementById("statsError");
+      errBox.textContent = "";
+
+      try {
+        const cfgRes = await fetch("./config.json");
+        const cfg = await cfgRes.json();
+
+        const headers = {
+          "apikey": cfg.supabaseAnonKey
+        };
+        if (cfg.supabaseAnonKey && cfg.supabaseAnonKey.startsWith("eyJ")) {
+          headers["Authorization"] = "Bearer " + cfg.supabaseAnonKey;
+        }
+
+        const [tasksRes, catsRes] = await Promise.all([
+          fetch(cfg.supabaseUrl + "/rest/v1/tasks?select=*,categories(name)", { headers }),
+          fetch(cfg.supabaseUrl + "/rest/v1/categories?select=*&order=id.asc", { headers })
+        ]);
+
+        if (!tasksRes.ok || !catsRes.ok) {
+          throw new Error("Could not fetch statistics from Supabase.");
+        }
+
+        const tasks = await tasksRes.json();
+        const categories = await catsRes.json();
+
+        const total = tasks.length;
+        let done = 0;
+        const perCategory = {};
+
+        for (const c of categories) {
+          perCategory[c.name] = 0;
+        }
+        for (const t of tasks) {
+          if (t.completed) done++;
+          const label = t.categories ? t.categories.name : "Uncategorized";
+          perCategory[label] = (perCategory[label] || 0) + 1;
+        }
+
+        const todo = total - done;
+        const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+
+        document.getElementById("statTotal").textContent = String(total);
+        document.getElementById("statDone").textContent = String(done);
+        document.getElementById("statTodo").textContent = String(todo);
+        document.getElementById("statRate").textContent = pct + "%";
+
+        const ul = document.getElementById("catBreakdown");
+        ul.innerHTML = "";
+        for (const [catName, cnt] of Object.entries(perCategory)) {
+          const li = document.createElement("li");
+          li.textContent = catName + ": " + cnt;
+          ul.appendChild(li);
+        }
+      } catch (err) {
+        errBox.textContent = err.message;
+      }
+    }
+
+    document.getElementById("refreshStatsBtn").addEventListener("click", computeStatistics);
+    computeStatistics();
+  </script>
+</body>
+</html>
